@@ -124,6 +124,109 @@ const DEFAULT_HABITS = [
   { id: "walk_after_lunch", label: "Walk after lunch", color: "#34A853" },
 ];
 
+// ======================= offline food database =======================
+// Approximate values per typical serving (not lab-precise — meant for everyday tracking).
+// { kcal, p: protein g, c: carbs g, f: fat g, portion: serving description }
+const FOOD_DB = {
+  "roti / chapati": { kcal: 80, p: 3, c: 15, f: 1, portion: "1 piece" },
+  "phulka": { kcal: 70, p: 2, c: 13, f: 1, portion: "1 piece" },
+  "rice, cooked (white)": { kcal: 200, p: 4, c: 45, f: 0, portion: "1 cup" },
+  "jeera rice": { kcal: 250, p: 4, c: 45, f: 6, portion: "1 cup" },
+  "dal, toor/moong": { kcal: 180, p: 10, c: 27, f: 4, portion: "1 bowl" },
+  "dal makhani": { kcal: 280, p: 9, c: 25, f: 16, portion: "1 bowl" },
+  "rajma": { kcal: 220, p: 9, c: 30, f: 7, portion: "1 bowl" },
+  "chole / chana masala": { kcal: 270, p: 10, c: 32, f: 11, portion: "1 bowl" },
+  "paneer butter masala": { kcal: 350, p: 14, c: 15, f: 26, portion: "1 bowl" },
+  "paneer tikka": { kcal: 260, p: 18, c: 8, f: 17, portion: "6 pieces" },
+  "butter chicken": { kcal: 380, p: 25, c: 10, f: 26, portion: "1 bowl" },
+  "chicken curry": { kcal: 300, p: 27, c: 8, f: 18, portion: "1 bowl" },
+  "chicken biryani": { kcal: 550, p: 25, c: 65, f: 20, portion: "1 plate" },
+  "veg biryani": { kcal: 420, p: 8, c: 65, f: 14, portion: "1 plate" },
+  "dosa, plain": { kcal: 130, p: 3, c: 22, f: 4, portion: "1 piece" },
+  "masala dosa": { kcal: 250, p: 5, c: 40, f: 8, portion: "1 piece" },
+  "idli": { kcal: 40, p: 2, c: 8, f: 0, portion: "1 piece" },
+  "sambar": { kcal: 100, p: 5, c: 15, f: 3, portion: "1 bowl" },
+  "medu vada": { kcal: 100, p: 3, c: 12, f: 5, portion: "1 piece" },
+  "poha": { kcal: 250, p: 5, c: 45, f: 6, portion: "1 plate" },
+  "upma": { kcal: 230, p: 5, c: 35, f: 8, portion: "1 plate" },
+  "paratha, plain": { kcal: 150, p: 3, c: 20, f: 7, portion: "1 piece" },
+  "aloo paratha": { kcal: 250, p: 5, c: 35, f: 10, portion: "1 piece" },
+  "samosa": { kcal: 260, p: 4, c: 30, f: 14, portion: "1 piece" },
+  "pav bhaji": { kcal: 400, p: 8, c: 55, f: 16, portion: "1 plate (2 pav)" },
+  "vada pav": { kcal: 300, p: 6, c: 40, f: 13, portion: "1 piece" },
+  "misal pav": { kcal: 450, p: 12, c: 55, f: 18, portion: "1 plate" },
+  "dhokla": { kcal: 160, p: 6, c: 25, f: 4, portion: "4 pieces" },
+  "bhel puri": { kcal: 250, p: 5, c: 40, f: 8, portion: "1 plate" },
+  "pani puri": { kcal: 200, p: 3, c: 35, f: 5, portion: "6 pieces" },
+  "sev puri": { kcal: 280, p: 5, c: 38, f: 12, portion: "1 plate" },
+  "khichdi": { kcal: 250, p: 8, c: 40, f: 6, portion: "1 bowl" },
+  "curd / dahi": { kcal: 100, p: 6, c: 8, f: 5, portion: "1 bowl" },
+  "raita": { kcal: 80, p: 3, c: 6, f: 5, portion: "1 small bowl" },
+  "papad, roasted": { kcal: 35, p: 2, c: 6, f: 0, portion: "1 piece" },
+  "ghee": { kcal: 45, p: 0, c: 0, f: 5, portion: "1 tsp" },
+  "butter": { kcal: 35, p: 0, c: 0, f: 4, portion: "1 tsp" },
+  "milk, full cream": { kcal: 150, p: 8, c: 12, f: 8, portion: "1 cup" },
+  "tea with milk & sugar": { kcal: 60, p: 2, c: 9, f: 2, portion: "1 cup" },
+  "coffee with milk": { kcal: 70, p: 2, c: 10, f: 2, portion: "1 cup" },
+  "banana": { kcal: 105, p: 1, c: 27, f: 0, portion: "1 medium" },
+  "apple": { kcal: 95, p: 0, c: 25, f: 0, portion: "1 medium" },
+  "mango": { kcal: 150, p: 1, c: 38, f: 1, portion: "1 medium" },
+  "egg, boiled": { kcal: 78, p: 6, c: 1, f: 5, portion: "1 large" },
+  "egg omelette": { kcal: 150, p: 10, c: 1, f: 12, portion: "2 eggs" },
+  "chicken breast, grilled": { kcal: 165, p: 31, c: 0, f: 4, portion: "100 g" },
+  "fish curry": { kcal: 280, p: 25, c: 8, f: 16, portion: "1 bowl" },
+  "prawn curry": { kcal: 260, p: 22, c: 8, f: 15, portion: "1 bowl" },
+  "mutton curry": { kcal: 350, p: 26, c: 8, f: 24, portion: "1 bowl" },
+  "mixed veg salad": { kcal: 80, p: 3, c: 12, f: 2, portion: "1 bowl" },
+  "sprouts salad": { kcal: 120, p: 8, c: 18, f: 2, portion: "1 bowl" },
+  "oats, cooked": { kcal: 150, p: 5, c: 27, f: 3, portion: "1 bowl" },
+  "cornflakes with milk": { kcal: 200, p: 6, c: 35, f: 4, portion: "1 bowl" },
+  "bread, white (1 slice)": { kcal: 70, p: 2, c: 13, f: 1, portion: "1 slice" },
+  "bread, brown (1 slice)": { kcal: 70, p: 3, c: 12, f: 1, portion: "1 slice" },
+  "peanut butter": { kcal: 95, p: 4, c: 3, f: 8, portion: "1 tbsp" },
+  "jam": { kcal: 55, p: 0, c: 14, f: 0, portion: "1 tbsp" },
+  "cheese slice": { kcal: 70, p: 4, c: 1, f: 6, portion: "1 slice" },
+  "pizza, medium slice": { kcal: 280, p: 12, c: 30, f: 12, portion: "1 slice" },
+  "burger, veg": { kcal: 380, p: 8, c: 45, f: 18, portion: "1 burger" },
+  "burger, chicken": { kcal: 450, p: 22, c: 40, f: 22, portion: "1 burger" },
+  "french fries, medium": { kcal: 365, p: 4, c: 48, f: 17, portion: "1 medium" },
+  "cold drink / soda": { kcal: 150, p: 0, c: 39, f: 0, portion: "1 can (330ml)" },
+  "ice cream": { kcal: 200, p: 3, c: 24, f: 10, portion: "1 scoop" },
+  "chocolate bar": { kcal: 230, p: 3, c: 25, f: 13, portion: "1 standard bar" },
+  "biscuits, glucose/marie": { kcal: 70, p: 1, c: 12, f: 2, portion: "2 pieces" },
+  "namkeen / mixture": { kcal: 180, p: 4, c: 18, f: 11, portion: "1 small bowl" },
+  "momos, veg (steamed)": { kcal: 220, p: 6, c: 35, f: 6, portion: "6 pieces" },
+  "momos, chicken (steamed)": { kcal: 260, p: 14, c: 30, f: 9, portion: "6 pieces" },
+  "noodles, veg hakka": { kcal: 350, p: 8, c: 50, f: 12, portion: "1 plate" },
+  "fried rice, veg": { kcal: 380, p: 7, c: 55, f: 13, portion: "1 plate" },
+  "gobi manchurian": { kcal: 300, p: 6, c: 30, f: 18, portion: "1 plate" },
+  "spring roll": { kcal: 150, p: 3, c: 18, f: 7, portion: "2 pieces" },
+  "sandwich, veg": { kcal: 250, p: 6, c: 35, f: 9, portion: "1 sandwich" },
+  "sandwich, grilled cheese": { kcal: 350, p: 12, c: 30, f: 20, portion: "1 sandwich" },
+  "gulab jamun": { kcal: 150, p: 2, c: 20, f: 7, portion: "1 piece" },
+  "jalebi": { kcal: 150, p: 1, c: 24, f: 6, portion: "1 serving (2-3 pcs)" },
+  "rasgulla": { kcal: 90, p: 2, c: 18, f: 1, portion: "1 piece" },
+  "kheer": { kcal: 200, p: 5, c: 30, f: 7, portion: "1 bowl" },
+  "halwa": { kcal: 250, p: 3, c: 30, f: 13, portion: "1 small bowl" },
+  "almonds": { kcal: 7, p: 0.3, c: 0.2, f: 0.6, portion: "1 piece" },
+  "walnuts": { kcal: 26, p: 0.6, c: 0.5, f: 2.6, portion: "1 piece" },
+  "beer": { kcal: 150, p: 2, c: 13, f: 0, portion: "1 can (330ml)" },
+  "whisky / vodka, neat": { kcal: 100, p: 0, c: 0, f: 0, portion: "1 shot (30ml)" },
+  "wine, red or white": { kcal: 125, p: 0, c: 4, f: 0, portion: "1 glass (150ml)" },
+};
+
+function searchFood(query) {
+  const q = query.trim().toLowerCase();
+  if (!q) return null;
+  if (FOOD_DB[q]) return { name: q, ...FOOD_DB[q] };
+  const keys = Object.keys(FOOD_DB);
+  const starts = keys.find(k => k.startsWith(q));
+  if (starts) return { name: starts, ...FOOD_DB[starts] };
+  const contains = keys.find(k => k.includes(q) || q.split(/\s+/).some(w => w.length > 2 && k.includes(w)));
+  if (contains) return { name: contains, ...FOOD_DB[contains] };
+  return null;
+}
+
 // ======================= helpers =======================
 const todayStr = () => new Date().toISOString().slice(0, 10);
 const fmtDate = (d) => new Date(d + "T00:00:00").toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
@@ -147,7 +250,8 @@ let state = {
   date: todayStr(),
   tab: "today",
   showSettings: false,
-  mealDraft: { name: "", portion: "", calories: "", protein: "", carbs: "", fat: "" },
+  mealDraft: { name: "", calories: "", protein: "", carbs: "", fat: "" },
+  mealEstimateNote: "",
   exerciseDraft: { type: "Walking", minutes: "" },
   tableRange: 30,
 };
@@ -347,15 +451,18 @@ function renderMealsCard(entry) {
       <button class="x meal-remove" data-id="${m.id}">✕</button>
     </div>`).join("") || `<div class="small muted" style="font-style:italic;">nothing logged yet</div>`;
   const d = state.mealDraft;
+  const foodOptions = Object.keys(FOOD_DB).map(k=>`<option value="${esc(k)}">`).join("");
   return cardWrap("Meals & items eaten", "#FA903E", "🍽️", `
     <div style="margin-bottom:10px;">${rows}</div>
     <div style="font-size:12px;color:var(--muted);margin-bottom:8px;line-height:1.4;">
-      Enter calories/macros manually — this offline version doesn't have AI dish lookup (that needed an internet call to Claude, which only works inside claude.ai).
+      Type a dish name and tap <b>Estimate</b> — it checks a built-in offline food list (~90 common Indian & everyday dishes) and fills in calories/macros. No internet needed. If it's not in the list, enter the values manually.
     </div>
     <div style="display:flex;gap:8px;margin-bottom:8px;">
-      <input class="field" style="flex:1" placeholder="dish name" id="meal-name" value="${esc(d.name)}"/>
-      <input class="field" style="width:120px" placeholder="portion (opt.)" id="meal-portion" value="${esc(d.portion)}"/>
+      <input class="field" style="flex:1" placeholder="dish name, e.g. 'dal makhani'" id="meal-name" list="food-list" value="${esc(d.name)}"/>
+      <datalist id="food-list">${foodOptions}</datalist>
+      <button class="btn btn-dark" id="meal-estimate" style="white-space:nowrap;">Estimate</button>
     </div>
+    ${state.mealEstimateNote ? `<div class="tiny muted" style="margin-bottom:8px;font-style:italic;">${esc(state.mealEstimateNote)}</div>` : ""}
     <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr auto;gap:8px;">
       <input class="field" type="number" placeholder="kcal" id="meal-cal" value="${esc(d.calories)}"/>
       <input class="field" type="number" placeholder="P g" id="meal-p" value="${esc(d.protein)}"/>
@@ -601,17 +708,28 @@ function attachAppHandlers() {
       updateEntry({habits:{...entry.habits, [id]: !entry.habits?.[id]}});
     }));
     // meals
-    ["meal-name","meal-portion","meal-cal","meal-p","meal-c","meal-f"].forEach(id=>{
+    ["meal-name","meal-cal","meal-p","meal-c","meal-f"].forEach(id=>{
       document.getElementById(id)?.addEventListener("input", e=>{
-        const map={ "meal-name":"name","meal-portion":"portion","meal-cal":"calories","meal-p":"protein","meal-c":"carbs","meal-f":"fat" };
+        const map={ "meal-name":"name","meal-cal":"calories","meal-p":"protein","meal-c":"carbs","meal-f":"fat" };
         state.mealDraft = {...state.mealDraft, [map[id]]: e.target.value};
       });
+    });
+    document.getElementById("meal-estimate")?.addEventListener("click", ()=>{
+      const match = searchFood(state.mealDraft.name);
+      if (!match) {
+        setState({ mealEstimateNote: `"${state.mealDraft.name}" isn't in the offline food list — enter the values manually below.` });
+        return;
+      }
+      state.mealDraft = { ...state.mealDraft,
+        calories: String(match.kcal), protein: String(match.p), carbs: String(match.c), fat: String(match.f) };
+      setState({ mealEstimateNote: `matched "${match.name}" — assumed ${match.portion}. Adjust below if needed.` });
     });
     document.getElementById("meal-add")?.addEventListener("click", ()=>{
       const d = state.mealDraft; if (!d.name || !d.calories) return;
       const entry = currentEntry();
       updateEntry({meals:[...entry.meals, {...d, id:uid()}]});
-      state.mealDraft = { name:"",portion:"",calories:"",protein:"",carbs:"",fat:"" };
+      state.mealDraft = { name:"",calories:"",protein:"",carbs:"",fat:"" };
+      state.mealEstimateNote = "";
     });
     document.querySelectorAll(".meal-remove").forEach(b=>b.addEventListener("click", ()=>{
       const entry = currentEntry(); updateEntry({meals: entry.meals.filter(m=>m.id!==b.dataset.id)});
