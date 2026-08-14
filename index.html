@@ -232,7 +232,7 @@ const todayStr = () => new Date().toISOString().slice(0, 10);
 const fmtDate = (d) => new Date(d + "T00:00:00").toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
 const addDays = (d, n) => { const dt = new Date(d + "T00:00:00"); dt.setDate(dt.getDate() + n); return dt.toISOString().slice(0, 10); };
 const uid = () => Math.random().toString(36).slice(2, 9);
-const emptyEntry = () => ({ weight: "", sleepHours: "", meals: [], exercises: [], potty: [], habits: {} });
+const emptyEntry = () => ({ weight: "", sleepHours: "", waist: "", tummy: "", meals: [], exercises: [], potty: [], habits: {} });
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 // ---- storage: localStorage only (fully offline, no accounts, no server) ----
@@ -360,6 +360,7 @@ function renderToday() {
       ${renderWeightCard(entry, targets)}
       ${renderSleepCard(entry)}
     </div>
+    ${renderMeasurementsCard(entry)}
     ${renderHabitsCard(entry)}
     ${renderMealsCard(entry)}
     ${renderExerciseCard(entry)}
@@ -425,6 +426,27 @@ function renderSleepCard(entry) {
       <span class="small muted">hrs</span>
     </div>
     <div class="tiny muted" style="margin-top:6px;">aim for 7–9 hrs</div>
+  `);
+}
+function renderMeasurementsCard(entry) {
+  return cardWrap("Body measurements", "#F9AB00", "📏", `
+    <div class="row-2">
+      <div>
+        <label class="field-label" style="display:block;margin-bottom:2px;">Waist (cm)</label>
+        <div style="display:flex;align-items:baseline;gap:4px;">
+          <input class="big-input" style="width:70px;font-size:22px;" type="number" step="0.1" placeholder="—" id="in-waist" value="${esc(entry.waist)}"/>
+          <span class="tiny muted">cm</span>
+        </div>
+      </div>
+      <div>
+        <label class="field-label" style="display:block;margin-bottom:2px;">Tummy / abdomen (cm)</label>
+        <div style="display:flex;align-items:baseline;gap:4px;">
+          <input class="big-input" style="width:70px;font-size:22px;" type="number" step="0.1" placeholder="—" id="in-tummy" value="${esc(entry.tummy)}"/>
+          <span class="tiny muted">cm</span>
+        </div>
+      </div>
+    </div>
+    <div class="tiny muted" style="margin-top:8px;">Measure at the same spot each time — waist at the navel, tummy at the widest point, first thing in the morning for consistency.</div>
   `);
 }
 function renderHabitsCard(entry) {
@@ -511,6 +533,8 @@ function renderTrends() {
     const eaten=e.meals.reduce((s,m)=>s+(+m.calories||0),0),burned=e.exercises.reduce((s,x)=>s+(+x.calories||0),0);
     return {date:d.slice(5),v:eaten-burned};}).filter(d=>d.v!==null);
   const sleepData = days.map(d=>({date:d.slice(5),v:state.entries[d]?.sleepHours?+state.entries[d].sleepHours:null})).filter(d=>d.v!==null);
+  const waistData = days.map(d=>({date:d.slice(5),v:state.entries[d]?.waist?+state.entries[d].waist:null})).filter(d=>d.v!==null);
+  const tummyData = days.map(d=>({date:d.slice(5),v:state.entries[d]?.tummy?+state.entries[d].tummy:null})).filter(d=>d.v!==null);
   const loggedDays = days.filter(d=>state.entries[d]&&(state.entries[d].weight||state.entries[d].meals.length)).length;
   const first = weightData[0]?.v, last = weightData[weightData.length-1]?.v;
   const change = (first!=null&&last!=null) ? +(last-first).toFixed(1) : null;
@@ -541,6 +565,7 @@ function renderTrends() {
     ${cardWrap("Weight over time","#1A73E8","⚖️", weightData.length<2 ? `<div class="empty-chart">log weight on a few more days to see the trend</div>` : lineChartSVG(weightData, "#1A73E8", state.profile?.goalWeightKg))}
     ${cardWrap("Calories in vs target","#FA903E","🔥", calorieData.length===0 ? `<div class="empty-chart">log meals to see this chart</div>` : barChartSVG(calorieData, "#1A73E8", targets?.calorieTarget))}
     ${cardWrap("Sleep","#9334E6","🌙", sleepData.length<2 ? `<div class="empty-chart">log sleep to see the trend</div>` : lineChartSVG(sleepData, "#9334E6", null, 10))}
+    ${cardWrap("Waist & tummy","#F9AB00","📏", (waistData.length<2 && tummyData.length<2) ? `<div class="empty-chart">log waist/tummy on a few more days to see the trend</div>` : dualLineChartSVG(waistData, tummyData))}
     ${cardWrap("Habit consistency","#34A853","✨", (weeks.length===0 ? `<div class="empty-chart">check off habits on the Today tab to see this chart</div>` : barChartSVG(weeks.map(w=>({date:w.label,v:w.pct})), "#34A853", null, 100)) + `<div style="margin-top:8px;">${streakList}</div>`)}
   `;
 }
@@ -564,6 +589,29 @@ function lineChartSVG(data, color, refLine, fixedMax) {
     ${dots}
     <text x="${pad}" y="${h+12}" font-size="10" fill="#5F6368">${data[0].date}</text>
     <text x="${w-pad}" y="${h+12}" text-anchor="end" font-size="10" fill="#5F6368">${data[data.length-1].date}</text>
+  </svg>`;
+}
+function dualLineChartSVG(waistData, tummyData) {
+  const w=680,h=180,pad=28;
+  const allVals = [...waistData.map(d=>d.v), ...tummyData.map(d=>d.v)];
+  let min = Math.min(...allVals), max = Math.max(...allVals);
+  const range = max-min || 1; min -= range*0.15; max += range*0.15;
+  const base = waistData.length >= tummyData.length ? waistData : tummyData;
+  const stepX = (w-pad*2) / (base.length-1 || 1);
+  const line = (data, color) => {
+    if (data.length < 2) return "";
+    const pts = data.map((d,i)=> `${pad+i*stepX},${pad/2 + scaleY(d.v,min,max,h-pad)}`).join(" ");
+    const dots = data.map((d,i)=>`<circle cx="${pad+i*stepX}" cy="${pad/2+scaleY(d.v,min,max,h-pad)}" r="3" fill="${color}"/>`).join("");
+    return `<polyline points="${pts}" fill="none" stroke="${color}" stroke-width="2.5"/>${dots}`;
+  };
+  const firstDate = base[0]?.date || "", lastDate = base[base.length-1]?.date || "";
+  return `<svg viewBox="0 0 ${w} ${h+30}" style="width:100%;height:${h+30}px;">
+    ${line(waistData, "#F9AB00")}
+    ${line(tummyData, "#EA4335")}
+    <text x="${pad}" y="${h+12}" font-size="10" fill="#5F6368">${firstDate}</text>
+    <text x="${w-pad}" y="${h+12}" text-anchor="end" font-size="10" fill="#5F6368">${lastDate}</text>
+    <circle cx="${pad}" cy="${h+24}" r="4" fill="#F9AB00"/><text x="${pad+10}" y="${h+28}" font-size="11" fill="#5F6368">waist</text>
+    <circle cx="${pad+70}" cy="${h+24}" r="4" fill="#EA4335"/><text x="${pad+80}" y="${h+28}" font-size="11" fill="#5F6368">tummy</text>
   </svg>`;
 }
 function barChartSVG(data, color, refLine, fixedMax) {
@@ -599,21 +647,21 @@ function renderTable() {
     const burned=e.exercises.reduce((s,x)=>s+(+x.calories||0),0), net=eaten-burned;
     const target = calorieTargetForWeight(state.profile, +e.weight);
     const exMins = e.exercises.reduce((s,x)=>s+(+x.minutes||0),0);
-    const hasAnything = e.weight||e.sleepHours||e.meals.length||e.exercises.length||e.potty.length;
+    const hasAnything = e.weight||e.sleepHours||e.waist||e.tummy||e.meals.length||e.exercises.length||e.potty.length;
     if (!hasAnything) return null;
     const habitsDone = DEFAULT_HABITS.filter(h=>e.habits?.[h.id]);
-    return {date:d,weight:e.weight||null,sleep:e.sleepHours||null,eaten,burned,net,target,diff:target?net-target:null,
+    return {date:d,weight:e.weight||null,sleep:e.sleepHours||null,waist:e.waist||null,tummy:e.tummy||null,eaten,burned,net,target,diff:target?net-target:null,
       protein,carbs,fat,exMins,mealsCount:e.meals.length,pottyCount:e.potty.length,habitsDone};
   }).filter(Boolean).reverse();
 
-  const cols = ["Date","Wt (kg)","Sleep (h)","Eaten","Burned","Net","Target","vs target","P (g)","C (g)","F (g)","Exercise (min)","Meals #","Bathroom #","Habits"];
+  const cols = ["Date","Wt (kg)","Waist (cm)","Tummy (cm)","Sleep (h)","Eaten","Burned","Net","Target","vs target","P (g)","C (g)","F (g)","Exercise (min)","Meals #","Bathroom #","Habits"];
   const body = rows.length===0 ? `<div class="card" style="text-align:center;font-style:italic;color:var(--muted);padding:32px;">Nothing logged in this range yet.</div>` : `
     <div class="table-wrap"><table>
       <thead><tr>${cols.map(c=>`<th>${c}</th>`).join("")}</tr></thead>
       <tbody>${rows.map(r=>`
         <tr class="table-row" data-date="${r.date}">
           <td style="font-family:'Roboto',sans-serif;font-weight:500;">${fmtDate(r.date)}</td>
-          <td>${r.weight??"—"}</td><td>${r.sleep??"—"}</td><td>${r.eaten||"—"}</td><td>${r.burned||"—"}</td><td>${r.net||"—"}</td>
+          <td>${r.weight??"—"}</td><td>${r.waist??"—"}</td><td>${r.tummy??"—"}</td><td>${r.sleep??"—"}</td><td>${r.eaten||"—"}</td><td>${r.burned||"—"}</td><td>${r.net||"—"}</td>
           <td class="muted">${r.target??"—"}</td>
           <td style="font-weight:600;color:${r.diff>0?'#EA4335':r.diff!==null?'#1A73E8':'inherit'}">${r.diff===null?"—":`${r.diff>0?"+":""}${r.diff}`}</td>
           <td>${r.protein||"—"}</td><td>${r.carbs||"—"}</td><td>${r.fat||"—"}</td><td>${r.exMins||"—"}</td>
@@ -703,6 +751,8 @@ function attachAppHandlers() {
   if (state.tab==="today") {
     document.getElementById("in-weight")?.addEventListener("change", e=>updateEntry({weight:e.target.value}));
     document.getElementById("in-sleep")?.addEventListener("change", e=>updateEntry({sleepHours:e.target.value}));
+    document.getElementById("in-waist")?.addEventListener("change", e=>updateEntry({waist:e.target.value}));
+    document.getElementById("in-tummy")?.addEventListener("change", e=>updateEntry({tummy:e.target.value}));
     document.querySelectorAll(".habit-toggle").forEach(b=>b.addEventListener("click", ()=>{
       const entry = currentEntry(); const id = b.dataset.id;
       updateEntry({habits:{...entry.habits, [id]: !entry.habits?.[id]}});
